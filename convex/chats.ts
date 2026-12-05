@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { getCurrentUserOrThrow } from "./users";
+import { getCurrentUser, getCurrentUserOrThrow } from "./users";
 import { query, mutation, internalQuery } from "./_generated/server";
 
 // Helper to get today's date in YYYY-MM-DD format
@@ -20,7 +20,9 @@ function getMessageLimit(plan?: string): number {
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUser(ctx);
+    // No user yet (auth still resolving or Clerk webhook not synced): do not throw during render
+    if (!user) return [];
     return await ctx.db
       .query("chats")
       .withIndex("byUserIdAndUpdatedAt", (q) => q.eq("userId", user._id))
@@ -32,7 +34,9 @@ export const list = query({
 export const get = query({
   args: { chatId: v.id("chats") },
   handler: async (ctx, args) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUser(ctx);
+    // No user yet (auth still resolving or Clerk webhook not synced): do not throw during render
+    if (!user) return null;
     const chat = await ctx.db.get(args.chatId);
 
     if (!chat) throw new Error("Chat not found");
@@ -45,7 +49,9 @@ export const get = query({
 export const getMessages = query({
   args: { chatId: v.id("chats") },
   handler: async (ctx, args) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUser(ctx);
+    // No user yet (auth still resolving or Clerk webhook not synced): do not throw during render
+    if (!user) return [];
     const chat = await ctx.db.get(args.chatId);
 
     if (!chat) throw new Error("Chat not found");
@@ -75,7 +81,9 @@ export const getRecentMessages = internalQuery({
 export const getDailyUsage = query({
   args: {},
   handler: async (ctx) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUser(ctx);
+    // No user yet (auth still resolving or Clerk webhook not synced): do not throw during render
+    if (!user) return null;
     const today = getTodayDate();
 
     const usage = await ctx.db
