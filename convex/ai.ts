@@ -56,7 +56,11 @@ interface PerplexityResponse {
   }[];
 }
 
-// Generate a response from Perplexity (AI Action)
+const GEMINI_CHAT_URL =
+  "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+// Generate a response from Gemini (AI Action)
 export const generateResponse = action({
   args: {
     chatId: v.id("chats"),
@@ -64,10 +68,10 @@ export const generateResponse = action({
     messageId: v.optional(v.id("messages")),
   },
   handler: async (ctx, args) => {
-    const apiKey = process.env.PERPLEXITY_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("Perplexity API key not configured");
+      throw new Error("Gemini API key not configured");
     }
 
     // Fetch recent message history
@@ -115,15 +119,16 @@ export const generateResponse = action({
       sanitizedHistory.shift();
     }
 
-    // Call Perplexity API
-    const response = await fetch("https://api.perplexity.ai/chat/completions", {
+    // Call Gemini API (OpenAI-compatible endpoint)
+    const response = await fetch(GEMINI_CHAT_URL, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "sonar",
+        model: GEMINI_MODEL,
+        reasoning_effort: "none",
         messages: [
           {
             role: "system",
@@ -247,7 +252,7 @@ When users ask educational or factual questions:
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Perplexity API Error:", errorText);
+      console.error("Gemini API Error:", errorText);
       throw new Error("Failed to generate AI response");
     }
 
@@ -448,16 +453,16 @@ export const generateChatTitle = action({
     userMessage: v.string(),
   },
   handler: async (ctx, args) => {
-    const apiKey = process.env.PERPLEXITY_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("Perplexity API key not configured");
+      throw new Error("Gemini API key not configured");
     }
 
     try {
-      // Call Perplexity API with specialized title generation prompt
+      // Call Gemini API (OpenAI-compatible endpoint) with specialized title generation prompt
       const response = await fetch(
-        "https://api.perplexity.ai/chat/completions",
+        GEMINI_CHAT_URL,
         {
           method: "POST",
           headers: {
@@ -465,7 +470,8 @@ export const generateChatTitle = action({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "sonar",
+            model: GEMINI_MODEL,
+        reasoning_effort: "none",
             messages: [
               {
                 role: "system",
@@ -498,7 +504,7 @@ User: "How do I learn React?" → "Learning React Guide"`,
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Perplexity API Error (Title Generation):", errorText);
+        console.error("Gemini API Error (Title Generation):", errorText);
         throw new Error("Failed to generate chat title");
       }
 
